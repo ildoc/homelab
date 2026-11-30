@@ -17,6 +17,9 @@ homemanager:
     replicaCount: 1
     image:
       pullPolicy: IfNotPresent
+    extraEnv:
+      - name: HTTPS_REDIRECTION_ENABLED
+        value: "false"
     resources:
       requests:
         cpu: 100m
