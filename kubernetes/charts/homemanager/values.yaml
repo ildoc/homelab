@@ -1,5 +1,5 @@
 homemanager:
-  hostname: homemanager.local.ildoc.com
+  hostname: homemanager.local.ildoc.it
 
   imagePullSecrets:
     - name: homemanager-registry-creds
