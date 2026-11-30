@@ -41,11 +41,4 @@ homemanager:
     existingSecret: homemanager-secret
 
   postgres:
-    enabled: true
-    auth:
-      username: postgres
-      database: homemanager
-    persistence:
-      enabled: true
-      storageClass: nfs-csi
-      size: 8Gi
+    enabled: false
