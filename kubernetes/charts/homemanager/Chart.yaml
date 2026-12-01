@@ -4,5 +4,5 @@ name: homemanager
 version: 1.0.0
 dependencies:
   - name: homemanager
-    version: "0.0.0-alpha001"
+    version: "0.0.0-dev.0"
     repository: oci://registry.gitlab.local.ildoc.it/ildoc/homemanager
