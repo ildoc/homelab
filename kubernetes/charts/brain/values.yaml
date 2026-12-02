@@ -1,0 +1,52 @@
+brain:
+  replicaCount: 1
+
+  image:
+    pullPolicy: IfNotPresent
+
+  imagePullSecrets:
+    - name: brain-registry-creds
+
+  existingSecret: brain-app-secrets
+
+  # Gateway API via wrapper HTTPRoute; Ingress del chart upstream disabilitato.
+  ingress:
+    enabled: false
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+  config:
+    ASPNETCORE_ENVIRONMENT: Production
+    ASPNETCORE_URLS: http://+:8080
+    Brain__TimeZone: Europe/Rome
+    Brain__Jobs__ExpiryCheckCron: "0 8 * * *"
+    Brain__Retention__TrashDays: "30"
+    Brain__Retention__ReadNotificationDays: "90"
+
+  forwardedHeaders:
+    enabled: true
+    knownProxies: []
+    knownNetworks:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+
+  serilog:
+    file:
+      enabled: false
+
+  dataProtection:
+    certificate:
+      enabled: false
+
+# HTTPRoute (template del wrapper)
+httproute:
+  hostname: brain.local.ildoc.it
+  serviceName: brain
+  servicePort: 80

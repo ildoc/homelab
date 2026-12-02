@@ -20,6 +20,7 @@
         homemanager: "cross/data/apps/homemanager:postgres_password"
         miniflux: "cross/data/apps/miniflux:postgres_password"
         split: "cross/data/apps/split:postgres_password"
+        brain: "cross/data/apps/brain:postgres_password"
 
   tasks:
     - name: Include vault secrets loading task

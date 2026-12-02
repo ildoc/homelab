@@ -1,0 +1,8 @@
+---
+apiVersion: v2
+name: brain
+version: 1.0.0
+dependencies:
+  - name: brain
+    version: "0.0.0-dev.13"
+    repository: oci://registry.gitlab.local.ildoc.it/ildoc/brain

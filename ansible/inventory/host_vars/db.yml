@@ -74,6 +74,12 @@ db:
         lc_collate: en_US.UTF-8
         lc_ctype: en_US.UTF-8
 
+      - name: brain_db
+        owner: brain_user
+        encoding: UTF8
+        lc_collate: en_US.UTF-8
+        lc_ctype: en_US.UTF-8
+
     users:
       - name: invidious_user
         password: "{{ _secrets.postgres_users.invidious }}"
@@ -151,6 +157,14 @@ db:
         password: "{{ _secrets.postgres_users.split }}"
         databases:
           - split_db
+        privileges: ALL
+        table_privs: ALL
+        sequence_privs: ALL
+
+      - name: brain_user
+        password: "{{ _secrets.postgres_users.brain }}"
+        databases:
+          - brain_db
         privileges: ALL
         table_privs: ALL
         sequence_privs: ALL
