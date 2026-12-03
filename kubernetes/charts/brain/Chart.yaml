@@ -4,5 +4,5 @@ name: brain
 version: 1.0.0
 dependencies:
   - name: brain
-    version: "0.0.0-dev.27"
+    version: "0.0.0-dev.28"
     repository: oci://registry.gitlab.local.ildoc.it/ildoc/brain
