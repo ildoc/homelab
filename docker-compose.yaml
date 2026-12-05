@@ -1,7 +1,7 @@
 ---
 services:
   mkdocs:
-    image: squidfunk/mkdocs-material:latest@sha256:3bba0a99bc6e635bb8e53f379d32ab9cecb554adee9cc8f59a347f93ecf82f3b
+    image: squidfunk/mkdocs-material:latest@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
     volumes:
       - .:/docs
     ports:

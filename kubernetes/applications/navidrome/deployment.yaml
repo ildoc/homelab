@@ -18,7 +18,7 @@ spec:
     spec:
       initContainers:
         - name: fetch-lyrics-plugin
-          image: alpine:3.22
+          image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
           command:
             - /bin/sh
             - -c
@@ -36,7 +36,7 @@ spec:
               mountPath: /data
       containers:
         - name: navidrome
-          image: deluan/navidrome:latest
+          image: deluan/navidrome:latest@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4
           env:
             - name: PUID
               value: "1000"
