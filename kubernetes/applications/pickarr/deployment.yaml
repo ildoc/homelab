@@ -20,7 +20,7 @@ spec:
         fsGroup: 1654
       containers:
         - name: pickarr
-          image: ghcr.io/ildoc/pickarr:1.0.1.9@sha256:8ebf4a39674faba23662610c8e55772a423ef27cc811cac8cc4f2e0b7950b22d
+          image: ghcr.io/ildoc/pickarr:1.0.2.1
           ports:
             - containerPort: 8080
           env:
