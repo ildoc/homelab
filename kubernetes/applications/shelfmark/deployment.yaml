@@ -21,7 +21,7 @@ spec:
           # Lite: no bundled Chromium; relies on cluster FlareSolverr/Byparr.
           # AA Direct Download needs a bypasser that can clear DDoS-Guard —
           # stock FlareSolverr reports success but still returns the challenge.
-          image: ghcr.io/calibrain/shelfmark-lite:1.7.2@sha256:41cdbbf9ff0d568b9fbbcb70a4d996d01f0e5f28fb7b04a97276fbd9fd50638e
+          image: ghcr.io/calibrain/shelfmark-lite:v1.8.0@sha256:3890c24eb882c68fdf531973b22d9cf96305009cf0e2bb8a158a9af4e873c13f
           ports:
             - containerPort: 8084
               name: http
