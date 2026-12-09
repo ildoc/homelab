@@ -21,6 +21,17 @@
     value: '1'
     state: present
 
+- name: Increase inotify instance limit
+  sysctl:
+    name: fs.inotify.max_user_instances
+    value: '1024'
+    state: present
+    sysctl_file: /etc/sysctl.d/99-kubernetes-inotify.conf
+    sysctl_set: true
+    reload: false
+  tags:
+    - k8s-inotify
+
 - name: Install dependencies
   ansible.builtin.apt:
     name:
