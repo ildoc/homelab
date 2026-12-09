@@ -70,6 +70,8 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: music
+              mountPath: /music
           resources:
             requests:
               cpu: 50m
@@ -93,3 +95,7 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: muzikr
+        - name: music
+          nfs:
+            server: 192.168.0.123
+            path: /mnt/mediadisk/music

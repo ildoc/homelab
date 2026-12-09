@@ -203,3 +203,37 @@
 
     - name: Restart sshd after host key permission fix
       ansible.builtin.command: docker exec -t gitlab gitlab-ctl restart sshd
+
+- name: Install container registry cleanup policy reconciler
+  ansible.builtin.copy:
+    src: container-registry-cleanup-policy.rb
+    dest: ~/gitlab/config/container-registry-cleanup-policy.rb
+    mode: '0644'
+
+- name: Reconcile container registry cleanup policies
+  ansible.builtin.command:
+    argv:
+      - flock
+      - -w
+      - '300'
+      - "{{ ansible_facts['env']['HOME'] }}/gitlab/config/container-registry-cleanup-policy.lock"
+      - docker
+      - exec
+      - gitlab
+      - gitlab-rails
+      - runner
+      - /etc/gitlab/container-registry-cleanup-policy.rb
+  register: gitlab_registry_policy_result
+  changed_when: "'container registry cleanup policies updated:' in gitlab_registry_policy_result.stdout"
+  when: not ansible_check_mode
+
+# GitLab disabilita le policy dei progetti senza immagini; il cron le riattiva
+# quando compare un repository e corregge eventuali modifiche successive.
+- name: Schedule container registry cleanup policy reconciliation
+  ansible.builtin.cron:
+    name: reconcile GitLab container registry cleanup policies
+    minute: '17'
+    job: >-
+      flock -w 300 {{ (ansible_facts['env']['HOME'] ~ '/gitlab/config/container-registry-cleanup-policy.lock') | quote }}
+      docker exec gitlab gitlab-rails runner /etc/gitlab/container-registry-cleanup-policy.rb
+      >> {{ (ansible_facts['env']['HOME'] ~ '/gitlab/logs/container-registry-cleanup-policy.log') | quote }} 2>&1
