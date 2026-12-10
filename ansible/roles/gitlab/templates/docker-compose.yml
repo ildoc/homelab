@@ -21,7 +21,7 @@ services:
       - traefik
 
   gitlab:
-    image: gitlab/gitlab-ce:19.6.3-ce.0
+    image: gitlab/gitlab-ce:19.6.3-ce.0@sha256:e77539eb7fdda954ae9abee29c893656b3e9978e123765bab4c409e742a1bc1e
     container_name: gitlab
     hostname: 'gitlab'
     depends_on:
