@@ -20,7 +20,7 @@ spec:
         fsGroup: 1654
       containers:
         - name: muzikr
-          image: registry.gitlab.local.ildoc.it/ildoc/muzikr:0.0.0.17@sha256:dea1b6654da7d3457d011d328a6660d95c00900b08694f5e3345c79afdeb54a4
+          image: registry.gitlab.local.ildoc.it/ildoc/muzikr:0.0.0.18
           ports:
             - containerPort: 8080
           env:
