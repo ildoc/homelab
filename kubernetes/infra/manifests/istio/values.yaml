@@ -138,11 +138,26 @@ externalServices:
       maxRequestsPerConnection: 10
 
   # Proxmox Backup Server
-  seaweedfs:
+  s3:
     enabled: true
     hostname: "s3.local.ildoc.it"
     protocol: HTTP
     port: 30304
+    skipVerify: true
+    
+    endpoints:
+      - address: "192.168.0.123"
+    
+    connectionPool:
+      maxPendingRequests: 512
+      maxRequestsPerConnection: 10
+  
+  # Proxmox Backup Server
+  seaweedfs:
+    enabled: true
+    hostname: "seaweedfs.local.ildoc.it"
+    protocol: HTTP
+    port: 30300
     skipVerify: true
     
     endpoints:
