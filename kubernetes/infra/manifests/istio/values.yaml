@@ -137,6 +137,21 @@ externalServices:
       maxPendingRequests: 512
       maxRequestsPerConnection: 10
 
+  # Proxmox Backup Server
+  seaweedfs:
+    enabled: true
+    hostname: "s3.local.ildoc.it"
+    protocol: HTTP
+    port: 30304
+    skipVerify: true
+    
+    endpoints:
+      - address: "192.168.0.123"
+    
+    connectionPool:
+      maxPendingRequests: 512
+      maxRequestsPerConnection: 10
+
 # =====================================================
 # Esempi di configurazioni avanzate (commentati)
 # =====================================================
