@@ -45,7 +45,7 @@ spec:
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: bazarr
+            claimName: bazarr-config
         - name: film
           nfs:
             server: 192.168.0.123

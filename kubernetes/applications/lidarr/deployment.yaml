@@ -45,7 +45,7 @@ spec:
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: lidarr
+            claimName: lidarr-config
         - name: music
           nfs:
             server: 192.168.0.123
