@@ -8,7 +8,6 @@
     login_host: localhost
     login_user: "{{ db.postgres.admin_user }}"
     login_password: "{{ db.postgres.admin_password }}"
-    login_db: postgres
     port: 5432
   loop: "{{ db.postgres.databases | default([]) | subelements('extensions', skip_missing=True) }}"
   loop_control:

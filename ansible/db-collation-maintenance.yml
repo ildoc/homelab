@@ -1,0 +1,203 @@
+---
+- name: Maintain PostgreSQL collations and Immich vector extension
+  hosts: db
+  gather_facts: false
+  vars:
+    maintenance_databases:
+      - brain_db
+      - homemanager_db
+      - immich_db
+      - matrix_discord_db
+      - matrix_mas_db
+      - miniflux_db
+      - sonarqube_db
+      - split_db
+    psql_command:
+      - docker
+      - exec
+      - postgres_db
+      - sh
+      - -c
+      - 'exec psql -X -A -t -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$1" -c "$2"'
+      - --
+  tasks:
+    - name: Require a verified backup and an explicit maintenance window
+      ansible.builtin.assert:
+        that:
+          - db_maintenance_backup_verified | default(false) | bool
+          - db_maintenance_clients_stopped | default(false) | bool
+          - not ansible_check_mode
+      tags: preflight
+
+    - name: Validate database names
+      ansible.builtin.assert:
+        that: item is match('^[a-z][a-z0-9_]*$')
+      loop: "{{ maintenance_databases }}"
+      tags: preflight
+
+    - name: Check that the selected databases have no client connections
+      ansible.builtin.command:
+        argv: "{{ psql_command + ['postgres', query] }}"
+      vars:
+        query: >-
+          SELECT count(*) FROM pg_stat_activity
+          WHERE backend_type = 'client backend'
+          AND datname IN ('{{ maintenance_databases | join("', '") }}')
+      register: maintenance_connections
+      changed_when: false
+      tags: preflight
+
+    - name: Require all database clients to be disconnected
+      ansible.builtin.assert:
+        that: maintenance_connections.stdout | trim == '0'
+        fail_msg: "Database clients are still connected; stop them before maintenance."
+      tags: preflight
+
+    - name: Check the database collation versions
+      ansible.builtin.command:
+        argv: "{{ psql_command + ['postgres', query] }}"
+      vars:
+        query: >-
+          SELECT datname FROM pg_database
+          WHERE datname IN ('{{ maintenance_databases | join("', '") }}')
+          AND datcollversion IS NOT NULL
+          AND datcollversion IS DISTINCT FROM pg_database_collation_actual_version(oid)
+          ORDER BY datname
+      register: maintenance_collations
+      changed_when: false
+      tags: preflight
+
+    - name: Require the expected collation mismatches
+      ansible.builtin.assert:
+        that: maintenance_collations.stdout_lines | sort == maintenance_databases | sort
+        fail_msg: "Collation state differs from the planned maintenance; investigate before continuing."
+      tags: preflight
+
+    - name: Check for objects needing a different collation migration
+      ansible.builtin.command:
+        argv: "{{ psql_command + [item, query] }}"
+      vars:
+        query: >-
+          SELECT
+            (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE c.relkind IN ('m', 'p') AND n.nspname NOT LIKE 'pg_%'
+             AND n.nspname <> 'information_schema')
+            + (SELECT count(*) FROM pg_collation
+               WHERE collversion IS NOT NULL
+               AND collversion IS DISTINCT FROM pg_collation_actual_version(oid))
+            + (SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+               JOIN pg_namespace n ON n.oid = c.relnamespace
+               WHERE n.nspname = 'pg_catalog' AND 100 = ANY(i.indcollation::oid[]))
+      loop: "{{ maintenance_databases }}"
+      register: maintenance_objects
+      changed_when: false
+      tags: preflight
+
+    - name: Require the inspected database layout
+      ansible.builtin.assert:
+        that: item.stdout | trim == '0'
+        fail_msg: "Database {{ item.item }} contains objects requiring separate analysis."
+      loop: "{{ maintenance_objects.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      tags: preflight
+
+    - name: Check the installed vector extension
+      ansible.builtin.command:
+        argv: "{{ psql_command + ['immich_db', query] }}"
+      vars:
+        query: SELECT extversion FROM pg_extension WHERE extname = 'vector'
+      register: maintenance_vector
+      changed_when: false
+      tags: preflight
+
+    - name: Require the expected vector version
+      ansible.builtin.assert:
+        that: maintenance_vector.stdout | trim in ['0.8.7', '1.0.0']
+        fail_msg: "The installed vector version differs from the planned upgrade."
+      tags: preflight
+
+    - name: Check that the vector upgrade path exists
+      ansible.builtin.command:
+        argv: "{{ psql_command + ['immich_db', query] }}"
+      vars:
+        query: >-
+          SELECT count(*) FROM pg_extension_update_paths('vector')
+          WHERE source = '0.8.7' AND target = '1.0.0' AND path IS NOT NULL
+      register: maintenance_vector_path
+      changed_when: false
+      when: maintenance_vector.stdout | trim == '0.8.7'
+      tags: preflight
+
+    - name: Require the vector upgrade path
+      ansible.builtin.assert:
+        that: maintenance_vector_path.stdout | trim == '1'
+        fail_msg: "The planned vector upgrade path is unavailable."
+      when: maintenance_vector.stdout | trim == '0.8.7'
+      tags: preflight
+
+    - name: Upgrade the Immich vector extension
+      ansible.builtin.command:
+        argv: "{{ psql_command + ['immich_db', query] }}"
+      vars:
+        query: "ALTER EXTENSION vector UPDATE TO '1.0.0'"
+      when: maintenance_vector.stdout | trim == '0.8.7'
+      changed_when: true
+
+    - name: Rebuild database indexes
+      ansible.builtin.command:
+        argv: "{{ psql_command + [item, 'REINDEX DATABASE'] }}"
+      loop: "{{ maintenance_databases }}"
+      changed_when: true
+
+    - name: Check for invalid indexes after reindexing
+      ansible.builtin.command:
+        argv: "{{ psql_command + [item, query] }}"
+      vars:
+        query: SELECT count(*) FROM pg_index WHERE NOT indisvalid OR NOT indisready
+      loop: "{{ maintenance_databases }}"
+      register: maintenance_indexes
+      changed_when: false
+
+    - name: Require valid indexes before refreshing collations
+      ansible.builtin.assert:
+        that: item.stdout | trim == '0'
+        fail_msg: "Database {{ item.item }} has invalid indexes."
+      loop: "{{ maintenance_indexes.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Refresh database collation versions after successful reindexing
+      ansible.builtin.command:
+        argv: "{{ psql_command + [item, query] }}"
+      vars:
+        query: 'ALTER DATABASE "{{ item }}" REFRESH COLLATION VERSION'
+      loop: "{{ maintenance_databases }}"
+      changed_when: true
+
+    - name: Verify the database collation versions
+      ansible.builtin.command:
+        argv: "{{ psql_command + ['postgres', query] }}"
+      vars:
+        query: >-
+          SELECT count(*) FROM pg_database
+          WHERE datname IN ('{{ maintenance_databases | join("', '") }}')
+          AND datcollversion IS DISTINCT FROM pg_database_collation_actual_version(oid)
+      register: maintenance_remaining
+      changed_when: false
+
+    - name: Require all collation versions to match
+      ansible.builtin.assert:
+        that: maintenance_remaining.stdout | trim == '0'
+
+    - name: Verify the vector extension version
+      ansible.builtin.command:
+        argv: "{{ psql_command + ['immich_db', query] }}"
+      vars:
+        query: SELECT extversion FROM pg_extension WHERE extname = 'vector'
+      register: maintenance_final_vector
+      changed_when: false
+
+    - name: Require the upgraded vector extension
+      ansible.builtin.assert:
+        that: maintenance_final_vector.stdout | trim == '1.0.0'

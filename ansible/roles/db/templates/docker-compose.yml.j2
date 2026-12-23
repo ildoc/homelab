@@ -4,6 +4,7 @@ services:
     image: pgvector/pgvector:1.0.0-pg17
     container_name: postgres_db
     restart: unless-stopped
+    shm_size: '512m'
     environment:
       POSTGRES_USER: {{ db.postgres.admin_user }}
       POSTGRES_PASSWORD: {{ db.postgres.admin_password }}
