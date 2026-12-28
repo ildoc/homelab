@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: peanut
-          image: brandawg93/peanut:6.2.0@sha256:b6bf626143cff8bc2797dd42cb7b231de833fa9fda9b770321c623c71433ec28
+          image: brandawg93/peanut:6.4.0@sha256:43cfdfc87d086ba719d6710b14d4d203997fb578697fe864d401f85e9ef4dd43
           volumeMounts:
             - name: config
               mountPath: /config
